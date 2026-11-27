@@ -88,7 +88,6 @@ spec@arb_map_buffer_alignment@arb_map_buffer_alignment-map-invalidate-range,Fail
 spec@arb_occlusion_query@occlusion_query_order,Fail
 spec@arb_point_sprite@arb_point_sprite-interactions 1.0,Fail
 spec@arb_texture_rectangle@1-1-linear-texture,Fail
-spec@arb_timer_query@query gl_timestamp,Fail
 spec@arb_transform_feedback_instanced@draw-auto instanced,Fail
 spec@arb_vertex_type_2_10_10_10_rev@attrib-p-type-size-match,Fail
 spec@egl 1.4@eglterminate then unbind context,Fail
@@ -116,7 +115,6 @@ spec@ext_render_snorm@render@format 0x8f97 read fail,Fail
 spec@ext_transform_feedback2@draw-auto,Fail
 
 spec@ext_transform_feedback@generatemipmap prims_generated,Fail
-spec@ext_transform_feedback@immediate-reuse-uniform-buffer,Fail
 spec@ext_transform_feedback@tessellation triangle_fan flat_first,Fail
 spec@ext_transform_feedback@tessellation triangle_strip flat_first,Fail
 
@@ -145,9 +143,6 @@ spec@arb_uniform_buffer_object@execution@std140-array-struct-array-struct,Fail
 
 # uprev Piglit in Mesa
 spec@!opengl 1.1@large-tex,Fail
-spec@arb_framebuffer_object@execution@msaa-alpha-to-coverage_alpha-to-one_write-z,Fail
-spec@arb_framebuffer_object@execution@msaa-alpha-to-coverage_alpha-to-one,Fail
-spec@arb_framebuffer_object@execution@msaa-alpha-to-one,Fail
 spec@arb_texture_view@tex-view,Fail
 spec@ext_image_dma_buf_import@ext_image_dma_buf_import-refcount,Fail
 spec@glsl-1.30@execution@fs-uint-to-float-of-extract-int16,Fail

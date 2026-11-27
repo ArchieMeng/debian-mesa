@@ -385,11 +385,18 @@ init_common_queue_state(struct anv_queue *queue, struct anv_batch *batch)
    }
 #endif
 
-   /* Always use Thread Group Preemption granularity level for Media/GPGPU */
+#if GFX_VER >= 11
+   /* Bspec 11348 (for BWD, SKL), programming notes states:
+    *
+    *    "This register must not be programmed and must not be used for any
+    *    purposes."
+    *
+    * Always use Thread Group Preemption granularity level for Media/GPGPU.*/
    anv_batch_write_reg(batch, GENX(CS_CHICKEN1), cc1) {
       cc1.MediaAndGPGPUPreemptionControl = ThreadGroupPreemption;
       cc1.MediaAndGPGPUPreemptionControlMask = 0x3;
    }
+#endif
 
    state_system_mem_fence_address_emit(device, batch);
 }
@@ -519,13 +526,16 @@ init_render_queue_state(struct anv_queue *queue, bool is_companion_rcs_batch)
     * corrupted during object-level preemption. For now, restrict
     * to command buffer level preemption to avoid rendering
     * corruption.
+    *
+    * On Gfx11, preemption on 3DPRIMITIVE also intermittently drops whole
+    * draws, so disable it as on Gfx12.0.
     */
    anv_batch_write_reg(batch, GENX(CS_CHICKEN1), cc1) {
 #if GFX_VERx10 < 200
       cc1.ReplayMode = MidcmdbufferPreemption;
       cc1.ReplayModeMask = true;
 #endif
-#if GFX_VERx10 == 120
+#if GFX_VERx10 == 110 || GFX_VERx10 == 120
       cc1.DisablePreemptionandHighPriorityPausingdueto3DPRIMITIVECommand = true;
       cc1.DisablePreemptionandHighPriorityPausingdueto3DPRIMITIVECommandMask = true;
 #endif

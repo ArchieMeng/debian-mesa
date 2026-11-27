@@ -275,7 +275,7 @@ static const struct msm_device_info device_infos[] = {
    },
    {
       .gpu_id = 540,
-      .chip_id = CHIPID(5, 4, 0, 2),
+      .chip_id = CHIPID(5, 4, 0, 1),
       .gmem_size = 1024 * 1024,
    },
    {
@@ -295,7 +295,7 @@ static const struct msm_device_info device_infos[] = {
    },
    {
       .gpu_id = 702,
-      .chip_id = 0x00b207002000,
+      .chip_id = 0x00b207000200,
       .gmem_size = 128 * 1024,
    },
    {
@@ -320,7 +320,7 @@ static const struct msm_device_info device_infos[] = {
    },
    {
       .gpu_id = 830,
-      .chip_id = 0x44050000,
+      .chip_id = 0xffff44050001,
       .gmem_size = 12 * 1024 * 1024,
    },
 };

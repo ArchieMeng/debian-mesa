@@ -9,7 +9,7 @@ from freedreno_dev_info import *
 # capture that in the device-info tables
 add_gpus([
         GPUId(200),
-        GPUId(201),
+        GPUId(201, 0x02000001),
         GPUId(205),
         GPUId(220),
         GPUId(225),
@@ -29,7 +29,7 @@ add_gpus([
 
 add_gpus([
         GPUId(305),
-        GPUId(307),
+        GPUId(307, 0x03000600),
         GPUId(320),
         GPUId(330),
         GPUId(chip_id=0x03000512, name="FD305B"),
@@ -411,7 +411,7 @@ add_gpus([
     ], A6xxGPUInfo(
         CHIP.A6XX,
         [a6xx_base, a6xx_gen3, GPUProps(lrz_track_quirk = False)],
-        num_ccu = 2,
+        num_ccu = 1,
         tile_align_w = 96,
         tile_align_h = 16,
         tile_max_w = 1024,

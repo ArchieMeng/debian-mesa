@@ -418,7 +418,6 @@ struct dzn_descriptor_state {
       const struct dzn_descriptor_set *set;
       uint32_t dynamic_offsets[MAX_DYNAMIC_BUFFERS];
    } sets[MAX_SETS];
-   struct dzn_descriptor_heap *heaps[NUM_POOL_TYPES];
 };
 
 struct dzn_sampler;
@@ -1057,6 +1056,7 @@ struct dzn_image {
       uint32_t size;
    } linear;
    D3D12_RESOURCE_DESC desc;
+   D3D12_RESOURCE_ALLOCATION_INFO allocation_info;
    ID3D12Resource *res;
    uint32_t castable_format_count;
    const DXGI_FORMAT *castable_formats;
