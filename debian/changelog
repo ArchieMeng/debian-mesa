@@ -1,3 +1,9 @@
+mesa (26.2.8-1) UNRELEASED; urgency=medium
+
+  * New upstream release.
+
+ -- Timo Aaltonen <tjaalton@debian.org>  Fri, 27 Nov 2026 15:36:26 +0200
+
 mesa (26.2.7-1) unstable; urgency=medium
 
   * New upstream release.
