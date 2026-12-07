@@ -2939,11 +2939,8 @@ wsi_common_queue_present(const struct wsi_device *wsi,
                                     &image->present_fence_fd) != VK_SUCCESS) {
             image->present_fence_fd = -1;
             swapchain->export_present_fence = false;
-            if (image->present_semaphore != VK_NULL_HANDLE) {
-               wsi->DestroySemaphore(vk_device_to_handle(dev),
-                                     image->present_semaphore, &swapchain->alloc);
-               image->present_semaphore = VK_NULL_HANDLE;
-            }
+            /* Leave present_semaphore to wsi_destroy_image(); the WSI submit
+             * that signals it has already been queued and may be in flight. */
          }
       }
 
