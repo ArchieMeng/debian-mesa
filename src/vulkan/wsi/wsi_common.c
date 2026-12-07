@@ -58,6 +58,7 @@ static const struct debug_control debug_control[] = {
    { "linear",       WSI_DEBUG_LINEAR },
    { "dxgi",         WSI_DEBUG_DXGI },
    { "nowlts",       WSI_DEBUG_NOWLTS },
+   { "block",        WSI_DEBUG_BLOCK },
    { NULL, },
 };
 
@@ -883,6 +884,7 @@ wsi_create_image(const struct wsi_swapchain *chain,
 
    memset(image, 0, sizeof(*image));
 
+   image->present_fence_fd = -1;
 #ifndef _WIN32
    image->dma_buf_fd = -1;
    for (uint32_t i = 0; i < WSI_ES_COUNT; i++)
@@ -1023,7 +1025,14 @@ wsi_destroy_image(const struct wsi_swapchain *chain,
 #ifndef _WIN32
    if (image->dma_buf_fd >= 0)
       close(image->dma_buf_fd);
+   if (image->present_fence_fd >= 0)
+      close(image->present_fence_fd);
+   image->present_fence_fd = -1;
 #endif
+   if (image->present_semaphore != VK_NULL_HANDLE) {
+      wsi->DestroySemaphore(chain->device, image->present_semaphore, &chain->alloc);
+      image->present_semaphore = VK_NULL_HANDLE;
+   }
 
    if (image->explicit_sync[WSI_ES_ACQUIRE].semaphore) {
 #if HAVE_LIBDRM
@@ -2408,7 +2417,7 @@ wsi_queue_submit2_unordered(const struct wsi_device *wsi,
 struct wsi_image_signal_info {
    uint64_t present_id;
    uint32_t semaphore_count;
-   VkSemaphoreSubmitInfo semaphore_infos[2];
+   VkSemaphoreSubmitInfo semaphore_infos[4];
    uint32_t fence_count;
    VkFence fences[2];
 };
@@ -2623,6 +2632,39 @@ wsi_common_queue_present(const struct wsi_device *wsi,
 
       wsi_image_signal_info_add_fence(&image_signal_infos[i],
                                       swapchain->fences[image_index]);
+
+      if (results[i] == VK_SUCCESS && swapchain->export_present_fence) {
+         /* The previous submit has been waited on above, so its semaphore can
+          * be recycled.  Create a fresh exportable binary semaphore for this
+          * present and signal it from the same WSI submit. */
+         if (image->present_semaphore != VK_NULL_HANDLE) {
+            wsi->DestroySemaphore(vk_device_to_handle(dev),
+                                  image->present_semaphore, &swapchain->alloc);
+            image->present_semaphore = VK_NULL_HANDLE;
+         }
+
+         const VkExportSemaphoreCreateInfo export_info = {
+            .sType = VK_STRUCTURE_TYPE_EXPORT_SEMAPHORE_CREATE_INFO,
+            .handleTypes = VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT,
+         };
+         const VkSemaphoreCreateInfo sem_info = {
+            .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,
+            .pNext = &export_info,
+         };
+         VkResult sem_result = wsi->CreateSemaphore(vk_device_to_handle(dev),
+               &sem_info, &swapchain->alloc, &image->present_semaphore);
+         if (sem_result == VK_SUCCESS) {
+            wsi_image_signal_info_add_semaphore(&image_signal_infos[i],
+               (VkSemaphoreSubmitInfo) {
+                  .sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+                  .stageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT,
+                  .semaphore = image->present_semaphore,
+               });
+         } else {
+            image->present_semaphore = VK_NULL_HANDLE;
+            swapchain->export_present_fence = false;
+         }
+      }
 
       if (swapchain->image_info.explicit_sync) {
          /* We will signal this acquire value ourselves when GPU work is done. */
@@ -2885,7 +2927,27 @@ wsi_common_queue_present(const struct wsi_device *wsi,
 #endif
       }
 
-      if (wsi->sw) {
+      if (swapchain->export_present_fence &&
+          image->present_semaphore != VK_NULL_HANDLE) {
+         const VkSemaphoreGetFdInfoKHR fd_info = {
+            .sType = VK_STRUCTURE_TYPE_SEMAPHORE_GET_FD_INFO_KHR,
+            .semaphore = image->present_semaphore,
+            .handleType = VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT,
+         };
+         if (wsi->GetSemaphoreFdKHR != NULL &&
+             wsi->GetSemaphoreFdKHR(vk_device_to_handle(dev), &fd_info,
+                                    &image->present_fence_fd) != VK_SUCCESS) {
+            image->present_fence_fd = -1;
+            swapchain->export_present_fence = false;
+         }
+      }
+
+      if (wsi->sw || (WSI_DEBUG & WSI_DEBUG_BLOCK)) {
+         /* The per-image fence is signalled after the WSI submit that waits
+          * on the application's present semaphores.  Waiting for it before
+          * queue_present() ensures that a compositor which imports the
+          * dma-buf directly (zero-copy) does not sample an unfinished frame.
+          */
          wsi->WaitForFences(vk_device_to_handle(dev),
                             1, &swapchain->fences[image_index], true, ~0ull);
       }
@@ -2897,6 +2959,12 @@ wsi_common_queue_present(const struct wsi_device *wsi,
       results[i] = swapchain->queue_present(swapchain, image_index,
                                             image_signal_infos[i].present_id,
                                             region);
+#ifndef _WIN32
+      if (image->present_fence_fd >= 0) {
+         close(image->present_fence_fd);
+         image->present_fence_fd = -1;
+      }
+#endif
       if (results[i] != VK_SUCCESS && results[i] != VK_SUBOPTIMAL_KHR)
          continue;
 

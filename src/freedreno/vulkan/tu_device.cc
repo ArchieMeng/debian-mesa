@@ -124,13 +124,13 @@ tu_EnumerateInstanceVersion(uint32_t *pApiVersion)
 
 static const struct vk_instance_extension_table tu_instance_extensions_supported = { .table = {
    .KHR_device_group_creation           = true,
-#ifdef VK_USE_PLATFORM_DISPLAY_KHR
+#if defined(VK_USE_PLATFORM_DISPLAY_KHR) && !defined(TU_KGSL_ONLY)
    .KHR_display                         = true,
 #endif
    .KHR_external_fence_capabilities     = true,
    .KHR_external_memory_capabilities    = true,
    .KHR_external_semaphore_capabilities = true,
-#ifdef VK_USE_PLATFORM_DISPLAY_KHR
+#if defined(VK_USE_PLATFORM_DISPLAY_KHR) && !defined(TU_KGSL_ONLY)
    .KHR_get_display_properties2         = true,
 #endif
    .KHR_get_physical_device_properties2 = true,
@@ -149,7 +149,7 @@ static const struct vk_instance_extension_table tu_instance_extensions_supported
 #ifdef VK_USE_PLATFORM_XLIB_KHR
    .KHR_xlib_surface                    = true,
 #endif
-#ifdef VK_USE_PLATFORM_DISPLAY_KHR
+#if defined(VK_USE_PLATFORM_DISPLAY_KHR) && !defined(TU_KGSL_ONLY)
    .EXT_acquire_drm_display             = true,
 #endif
 #ifdef VK_USE_PLATFORM_XLIB_XRANDR_EXT
@@ -157,7 +157,7 @@ static const struct vk_instance_extension_table tu_instance_extensions_supported
 #endif
    .EXT_debug_report                    = true,
    .EXT_debug_utils                     = true,
-#ifdef VK_USE_PLATFORM_DISPLAY_KHR
+#if defined(VK_USE_PLATFORM_DISPLAY_KHR) && !defined(TU_KGSL_ONLY)
    .EXT_direct_mode_display             = true,
    .EXT_display_surface_counter         = true,
 #endif

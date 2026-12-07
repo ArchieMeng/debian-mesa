@@ -49,6 +49,7 @@
 #include "linux-drm-syncobj-v1-client-protocol.h"
 #include "tearing-control-v1-client-protocol.h"
 #include "color-management-v1-client-protocol.h"
+#include "zphoc-dmabuf-sync-v1-client-protocol.h"
 
 #include <util/cnd_monotonic.h>
 #include <util/compiler.h>
@@ -112,6 +113,7 @@ struct wsi_wl_display {
    struct zwp_linux_dmabuf_feedback_v1 *wl_dmabuf_feedback;
    struct wp_tearing_control_manager_v1 *tearing_control_manager;
    struct wp_linux_drm_syncobj_manager_v1 *wl_syncobj;
+   struct zphoc_dmabuf_sync_v1 *dmabuf_sync;
 
    struct wp_color_manager_v1 *color_manager;
 
@@ -1503,6 +1505,9 @@ registry_handle_global(void *data, struct wl_registry *registry,
       } else if (strcmp(interface, wp_linux_drm_syncobj_manager_v1_interface.name) == 0) {
          display->wl_syncobj =
             wl_registry_bind(registry, name, &wp_linux_drm_syncobj_manager_v1_interface, 1);
+      } else if (strcmp(interface, zphoc_dmabuf_sync_v1_interface.name) == 0) {
+         display->dmabuf_sync =
+            wl_registry_bind(registry, name, &zphoc_dmabuf_sync_v1_interface, 1);
 #ifdef MESA_WL_FIXES_VERSION
       } else if (strcmp(interface, wl_fixes_interface.name) == 0) {
          display->wl_fixes =
@@ -1582,6 +1587,8 @@ wsi_wl_display_finish(struct wsi_wl_display *display)
       wl_shm_destroy(display->wl_shm);
    if (display->wl_syncobj)
       wp_linux_drm_syncobj_manager_v1_destroy(display->wl_syncobj);
+   if (display->dmabuf_sync)
+      zphoc_dmabuf_sync_v1_destroy(display->dmabuf_sync);
    if (display->wl_dmabuf)
       zwp_linux_dmabuf_v1_destroy(display->wl_dmabuf);
    if (display->wp_presentation_notwrapped)
@@ -3277,6 +3284,25 @@ set_timestamp(struct wsi_wl_swapchain *chain,
    return true;
 }
 
+static void
+wsi_wl_send_acquire_fence(struct wsi_wl_swapchain *chain,
+                          uint32_t image_index)
+{
+   struct wsi_wl_image *image = &chain->images[image_index];
+   if (image->base.present_fence_fd < 0)
+      return;
+
+   struct wsi_wl_display *display = chain->wsi_wl_surface->display;
+   if (display->dmabuf_sync != NULL) {
+      zphoc_dmabuf_sync_v1_set_acquire_fence(display->dmabuf_sync,
+         chain->wsi_wl_surface->wayland_surface.wrapper,
+         image->base.present_fence_fd);
+   }
+
+   close(image->base.present_fence_fd);
+   image->base.present_fence_fd = -1;
+}
+
 static VkResult
 wsi_wl_swapchain_queue_present(struct wsi_swapchain *wsi_chain,
                                uint32_t image_index,
@@ -3467,6 +3493,7 @@ wsi_wl_swapchain_queue_present(struct wsi_swapchain *wsi_chain,
        *   either to refresh rate or some fixed value. */
 
       if (timestamped) {
+         wsi_wl_send_acquire_fence(chain, image_index);
          wl_surface_commit(wsi_wl_surface->wayland_surface.wrapper);
          /* Once we're in a steady state, we'd only need one of these
           * barrier waits. However, the first time we use a timestamp
@@ -3504,6 +3531,7 @@ wsi_wl_swapchain_queue_present(struct wsi_swapchain *wsi_chain,
       wp_fifo_v1_wait_barrier(chain->fifo);
       chain->next_present_force_wait_barrier = false;
    }
+   wsi_wl_send_acquire_fence(chain, image_index);
    wl_surface_commit(wsi_wl_surface->wayland_surface.wrapper);
    wl_display_flush(wsi_wl_surface->display->wl_display);
 
@@ -3917,6 +3945,11 @@ wsi_wl_surface_create_swapchain(VkIcdSurfaceBase *icd_surface,
                                pCreateInfo, image_params, pAllocator);
    if (result != VK_SUCCESS)
       goto fail;
+
+   chain->base.export_present_fence =
+      wsi_wl_surface->display->dmabuf_sync != NULL &&
+      !wsi_wl_surface->display->sw &&
+      wsi_device->GetSemaphoreFdKHR != NULL;
 
    bool alpha = pCreateInfo->compositeAlpha ==
                       VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR;
