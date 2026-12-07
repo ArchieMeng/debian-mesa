@@ -3949,7 +3949,9 @@ wsi_wl_surface_create_swapchain(VkIcdSurfaceBase *icd_surface,
    chain->base.export_present_fence =
       wsi_wl_surface->display->dmabuf_sync != NULL &&
       !wsi_wl_surface->display->sw &&
-      wsi_device->GetSemaphoreFdKHR != NULL;
+      wsi_device->GetSemaphoreFdKHR != NULL &&
+      (wsi_device->semaphore_export_handle_types &
+       VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT) != 0;
 
    bool alpha = pCreateInfo->compositeAlpha ==
                       VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR;

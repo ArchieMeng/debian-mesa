@@ -2417,7 +2417,7 @@ wsi_queue_submit2_unordered(const struct wsi_device *wsi,
 struct wsi_image_signal_info {
    uint64_t present_id;
    uint32_t semaphore_count;
-   VkSemaphoreSubmitInfo semaphore_infos[4];
+   VkSemaphoreSubmitInfo semaphore_infos[5];
    uint32_t fence_count;
    VkFence fences[2];
 };
@@ -2939,6 +2939,11 @@ wsi_common_queue_present(const struct wsi_device *wsi,
                                     &image->present_fence_fd) != VK_SUCCESS) {
             image->present_fence_fd = -1;
             swapchain->export_present_fence = false;
+            if (image->present_semaphore != VK_NULL_HANDLE) {
+               wsi->DestroySemaphore(vk_device_to_handle(dev),
+                                     image->present_semaphore, &swapchain->alloc);
+               image->present_semaphore = VK_NULL_HANDLE;
+            }
          }
       }
 
