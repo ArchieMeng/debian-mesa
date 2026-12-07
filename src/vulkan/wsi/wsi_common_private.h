@@ -41,6 +41,9 @@ struct wsi_swapchain;
 #define WSI_DEBUG_LINEAR      (1ull << 3)
 #define WSI_DEBUG_DXGI        (1ull << 4)
 #define WSI_DEBUG_NOWLTS      (1ull << 5)
+/* Wait for the client GPU to finish the frame before handing the buffer to the
+ * compositor (pragmatic substitute for a real acquire-fence protocol). */
+#define WSI_DEBUG_BLOCK       (1ull << 6)
 
 extern uint64_t WSI_DEBUG;
 
@@ -190,6 +193,9 @@ struct wsi_image {
 #ifndef _WIN32
    int dma_buf_fd;
 #endif
+   /* Droidian extension: sync_file exported for the compositor. */
+   VkSemaphore present_semaphore;
+   int present_fence_fd;
    void *cpu_map;
 
    VkQueryPool query_pool;
@@ -240,6 +246,9 @@ struct wsi_swapchain {
    bool present_wait_enabled;
 
    int signal_dma_buf_from_semaphore;
+
+   /* Droidian extension: export a pollable acquire fence to the compositor. */
+   bool export_present_fence;
    /**
     * Optional semaphore for implicit-sync swapchains.  It will be signaled by
     * the pre-present vkQueueSubmit2, and its syncobj will get imported into the

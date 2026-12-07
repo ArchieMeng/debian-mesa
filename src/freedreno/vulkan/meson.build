@@ -132,6 +132,14 @@ if freedreno_kmds.contains('kgsl')
   libtu_files += files('tu_knl_kgsl.cc')
 endif
 
+# kgsl has no DRM/KHR_display support on Android/Qualcomm kernels. Advertising
+# VK_KHR_display makes apps that enable it (vkcube, vulkaninfo, ...) fail at
+# vkCreateInstance time (tu_knl_kgsl_load rejects KHR_display). Only hide it
+# when kgsl is the sole build-time KMD; msm/virtio builds keep display support.
+if freedreno_kmds.length() == 1 and freedreno_kmds[0] == 'kgsl'
+  tu_flags += '-DTU_KGSL_ONLY'
+endif
+
 if freedreno_kmds.contains('msm')
   tu_flags += '-DTU_HAS_MSM'
   libtu_files += files('tu_knl_drm_msm.cc', 'tu_knl_drm.cc')
