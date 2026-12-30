@@ -244,7 +244,7 @@ override_dh_install:
 	rm -f debian/tmp/usr/lib/*/libgrl.a
 
 	# meant for CI
-	rm debian/tmp/usr/bin/amdgpu_list_devices
+	rm -f debian/tmp/usr/bin/amdgpu_list_devices
 
 	# Copy the hardlinked *_dri.so correctly.
 	install -m755 -d debian/libgl1-mesa-dri/usr/lib/${DEB_HOST_MULTIARCH}/dri/
