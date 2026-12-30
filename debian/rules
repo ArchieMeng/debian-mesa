@@ -130,7 +130,7 @@ else
   # It's also required for building OpenCL support.
   ifneq (,$(filter $(DEB_HOST_ARCH), $(LLVM_ARCHS)))
 	GALLIUM_DRIVERS += zink llvmpipe
-	VULKAN_DRIVERS += swrast virtio
+	VULKAN_DRIVERS += swrast
 
 	VULKAN_LAYERS += device-select intel-nullhw overlay screenshot
 	confflags_GALLIUM += -Dllvm=enabled

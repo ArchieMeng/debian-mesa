@@ -1,4 +1,3 @@
 usr/share/drirc.d/00-lavapipe-defaults.conf
-usr/share/drirc.d/00-venus-defaults.conf
 usr/share/drirc.d/00-virtio_gpu-defaults.conf
 usr/share/drirc.d/00-zink-defaults.conf
